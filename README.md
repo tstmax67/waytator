@@ -243,7 +243,12 @@ Screenshots are saved to your Screenshots folder and copied to the clipboard. Bo
 
 Files are named like `Screenshot from 2026-11-27 14-05-09.png`. Preferences → Screenshots and Preferences → Recordings take your own name with strftime codes, such as `%y%m%d-%H%M%S`, and show an example as you type.
 
+To pipe screenshot to another program, use `--stdout`. The screenshot is written to stdout as a PNG. For example: `waytator --screenshot --stdout | wl-copy --type image/png` or `waytator --screenshot screen --stdout > shot.png`. It cannot be used with `--notify` or `--save-path` or in recording mode, and it needs a pipe or a file for stdout. It will not work in gnome.
+
 To prevent the editor from spawning after every screenshot, turn off Open in the editor in Preferences → Screenshots. `--notify` still lets you choose each time.
+
+To prevent screenshots from being saved right after capture, turn off Save automatically in Preferences → Screenshots → After capturing. The screenshot then only exists inside annotator until it is manually saved.
+The same switch exists for recordings, in Preferences → Recordings → After recording. With Save automatically off, a recording is made in Waytator's recordings folder, and deleted if waytator closes without saving or copying the path of the recording
 
 A few more options:
 
