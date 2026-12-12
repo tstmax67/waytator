@@ -252,7 +252,12 @@ Screenshots are saved to your Screenshots folder and copied to the clipboard. Bo
 
 Files are named like `Screenshot from 2026-11-27 14-05-09.png`. Preferences → Screenshots and Preferences → Recordings take your own name with strftime codes, such as `%y%m%d-%H%M%S`, and show an example as you type.
 
+To pipe screenshot to another program, use `--stdout`. The screenshot is written to stdout as a PNG. For example: `waytator --screenshot --stdout | wl-copy --type image/png` or `waytator --screenshot screen --stdout > shot.png`. It cannot be used with `--notify` or `--save-path` or in recording mode, and it needs a pipe or a file for stdout. It will not work in gnome.
+
 To prevent the editor from spawning after every screenshot, turn off Open in the editor in Preferences → Screenshots. `--notify` still lets you choose each time.
+
+To prevent screenshots from being saved right after capture, turn off Save automatically in Preferences → Screenshots → After capturing. The screenshot then only exists inside annotator until it is manually saved.
+The same switch exists for recordings, in Preferences → Recordings → After recording. With Save automatically off, a recording is made in Waytator's recordings folder, and deleted if waytator closes without saving or copying the path of the recording
 
 A few more options:
 
@@ -286,6 +291,38 @@ waytator --gapplication-service
 ```
 
 This will keep Waytator loaded in memory, allowing it to load faster in subsequent command invocations.
+
+### Custom actions
+
+Create an `actions.ini` in `~/.config/waytator/` to add buttons to the **Actions** menu in top right side of the annotator. The image the annotator has in memory is piped to the command as png on stdin.
+
+```ini
+[ocr]
+label=Copy text (OCR)
+command=tesseract stdin stdout
+icon=ocr-symbolic.svg
+stdout=clipboard
+stderr=null
+timeout=20
+keybind=<Primary><Alt>o
+close=false
+```
+
+- `[name]` – unique name of the button
+- `label` – used for tooltip and notification body (defaults to name)
+- `command` – the program and its arguments, required. No pipes or redirections work here, checkout stdout and stderr field for that purpose.
+- `stdout`, `stderr` – where the output goes: `null` (default), `clipboard`, `file:PATH` (will be overwritten everytime) or `command:PROGRAM ARGS` stdout is only used when the command succeeds
+- `close` – `true` closes the annotator after the action succeeded (default `false`)
+- `icon` – 16x16 svg relative to `~/.config/waytator/icons/` (a `-symbolic.svg` name follows the theme colour). If svg is invalid, then a default icon would be used. Actions that share an icon, or all use the default one, get a number beside it (1, 2, 3…, in the order they are listed) so they can be told apart. An icon used by one action has no number.
+- `timeout` – seconds before the command is killed (default 10, max 600)
+- `detach` – `true` starts the command on its own detached from waytator and does not wait for it, so it keeps running after Waytator closes (default `false`). It still gets the image on stdin, which is handed over within 5 seconds. `stdout`, `stderr` and `timeout` are ignored and its output is discarded. The notification then means the command was started, only a failure to start is reported
+- `keybind` – Keybinding to run the action. Keys already used by Waytator or other actions are refused
+
+The command gets `WAYTATOR_IMAGE_WIDTH` and `WAYTATOR_IMAGE_HEIGHT` in its environment. A success shows a notification with the label as its body, a failure shows the reason (the first line of stderr when it is captured).
+
+Arguments starting with `./` or `../` for commands are relative to `~/.config/waytator/`
+
+The clipboard is set through `wl-copy`.
 
 ## Desktop-specific notes
 
