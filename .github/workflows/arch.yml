@@ -1,0 +1,58 @@
+name: Arch Package
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: build (arch, x86_64)
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+
+    steps:
+      - name: Install Git
+        run: pacman -Syu --noconfirm --needed git
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the version counts every commit
+
+      - name: Configure Git
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Build Arch package
+        run: sh packaging/build-arch.sh out
+
+      - name: Read package version
+        id: version
+        run: |
+          file=$(basename out/waytator-*.pkg.tar.zst)
+          version=${file#waytator-}
+          version=${version%-x86_64.pkg.tar.zst}
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+      - name: Upload package
+        uses: actions/upload-artifact@v7
+        with:
+          name: waytator-arch-x86_64
+          path: out/*.pkg.tar.zst
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+      - name: Publish Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          files: out/*.pkg.tar.zst
+          fail_on_unmatched_files: true
+          make_latest: true
